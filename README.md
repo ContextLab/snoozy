@@ -16,7 +16,7 @@ Python 3.10 or later.
 snoozy is not on PyPI yet. Install it from this repository:
 
 ```bash
-pip install "snoozy @ git+https://github.com/ContextLab/snoozy-snake"
+pip install "snoozy @ git+https://github.com/ContextLab/snoozy"
 ```
 
 ## Quickstart for a host package

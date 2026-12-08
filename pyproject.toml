@@ -41,8 +41,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/ContextLab/snoozy-snake"
-Repository = "https://github.com/ContextLab/snoozy-snake"
+Homepage = "https://github.com/ContextLab/snoozy"
+Repository = "https://github.com/ContextLab/snoozy"
 
 [tool.setuptools.packages.find]
 include = ["snoozy*"]
