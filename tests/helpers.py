@@ -1,6 +1,6 @@
 """Shared pieces of the test suite: a throwaway host package and real venvs.
 
-snoozy-snake has no heavy extras of its own, so the tests write a tiny host
+snoozy has no heavy extras of its own, so the tests write a tiny host
 distribution (``snoozy-host``) to disk and install it for real: into a target
 directory for the in-process tests, and into fresh virtual environments for the
 tests that run pip or uv.
@@ -26,9 +26,9 @@ build-backend = "flit_core.buildapi"
 [project]
 name = "snoozy-host"
 version = "1.0"
-description = "Throwaway host package for the snoozy-snake tests"
+description = "Throwaway host package for the snoozy tests"
 requires-python = ">=3.10"
-dependencies = ["snoozy-snake"]
+dependencies = ["snoozy"]
 
 [project.optional-dependencies]
 images = ["pillow>=10", "tifffile>=2023.1"]
@@ -48,9 +48,9 @@ loop = ["snoozy-host[loop]", "snoozy-host[toml]"]
 
 # What a host package's own module looks like: the shim from the README.
 HOST_INIT = '''\
-"""Throwaway host package for the snoozy-snake tests."""
+"""Throwaway host package for the snoozy tests."""
 
-from snoozy_snake import LazyImporter
+from snoozy import LazyImporter
 
 EXTRA_FOR_MODULE = {"tomli": "toml", "tifffile": "images", "torch": "gpu"}
 
@@ -129,7 +129,7 @@ def make_venv(
     host: bool = True,
     editable_host: bool = False,
 ) -> Path:
-    """A fresh uv venv with snoozy-snake, the host and ``packages`` installed.
+    """A fresh uv venv with snoozy, the host and ``packages`` installed.
 
     With ``seed`` the venv has pip; without it has none (a bare ``uv venv``).
     Returns the venv's interpreter.
@@ -174,7 +174,7 @@ def run_python(
 ) -> subprocess.CompletedProcess[str]:
     """Run ``code`` in the interpreter ``py`` with the opt-out variables unset."""
     full = dict(os.environ)
-    for name in ("SNOOZY_HOST_AUTO_INSTALL", "SNOOZY_SNAKE_AUTO_INSTALL"):
+    for name in ("SNOOZY_HOST_AUTO_INSTALL", "SNOOZY_AUTO_INSTALL"):
         full.pop(name, None)
     full.pop("PYTHONPATH", None)
     if path is not None:

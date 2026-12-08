@@ -11,8 +11,8 @@ import weakref
 
 import pytest
 
-from snoozy_snake import GLOBAL_ENV_VAR, AutoinstallSetting, LazyImporter
-from snoozy_snake._importer import default_env_var
+from snoozy import GLOBAL_ENV_VAR, AutoinstallSetting, LazyImporter
+from snoozy._importer import default_env_var
 
 HOST_VAR = "SNOOZY_HOST_AUTO_INSTALL"
 
@@ -49,7 +49,7 @@ def test_env_var_and_prefix_can_be_set(monkeypatch):
 
 
 def test_global_variable_name():
-    assert GLOBAL_ENV_VAR == "SNOOZY_SNAKE_AUTO_INSTALL"
+    assert GLOBAL_ENV_VAR == "SNOOZY_AUTO_INSTALL"
 
 
 @pytest.mark.parametrize("bad", ["", "   ", None, 3])
@@ -95,14 +95,14 @@ def test_set_autoinstall_overrides_host_env_var(host, monkeypatch):
     assert host.autoinstall_enabled() is False
 
 
-# --- the switch for every host: SNOOZY_SNAKE_AUTO_INSTALL ----------------------
+# --- the switch for every host: SNOOZY_AUTO_INSTALL ----------------------
 
 OFF = ["0", "false", "no", "off", "False", "NO"]
 
 
 @pytest.mark.parametrize("value", OFF)
 def test_global_off_turns_every_host_off(host, monkeypatch, value):
-    other = LazyImporter("snoozy-snake", env_var="OTHER_HOST_AUTO_INSTALL")
+    other = LazyImporter("snoozy", env_var="OTHER_HOST_AUTO_INSTALL")
     assert host.autoinstall_enabled() and other.autoinstall_enabled()
     monkeypatch.setenv(GLOBAL_ENV_VAR, value)
     assert host.autoinstall_enabled() is False
@@ -178,7 +178,7 @@ def test_precedence_table(host, monkeypatch, global_value, call, host_value, exp
 
 
 def test_two_hosts_have_independent_switches(host, monkeypatch):
-    other = LazyImporter("snoozy-snake", env_var="OTHER_HOST_AUTO_INSTALL")
+    other = LazyImporter("snoozy", env_var="OTHER_HOST_AUTO_INSTALL")
     host.set_autoinstall(False)
     assert host.autoinstall_enabled() is False
     assert other.autoinstall_enabled() is True

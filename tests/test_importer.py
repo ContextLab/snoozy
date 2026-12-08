@@ -16,7 +16,7 @@ import sys
 
 import pytest
 
-from snoozy_snake import (
+from snoozy import (
     DEFAULT_DISTRIBUTIONS,
     GLOBAL_ENV_VAR,
     LazyImporter,
@@ -96,7 +96,7 @@ def test_declared_requirement_reads_metadata(host):
     # an import name with underscores finds the hyphenated distribution
     assert host.declared_requirement("pyproject_api") == "pyproject-api>=1.6"
     # a core dependency counts as declared
-    assert host.declared_requirement("snoozy_snake") == "snoozy-snake"
+    assert host.declared_requirement("snoozy") == "snoozy"
     with pytest.raises(ImportError, match="does not declare"):
         host.declared_requirement(MISSING)
 
@@ -196,7 +196,7 @@ def test_disabled_by_the_global_variable_names_it(host, monkeypatch, capsys):
         host.lazy_import(MISSING, extra="toml", requirements=[MISSING])
     message = str(exc.value)
     assert 'pip install "snoozy-host[toml]"' in message
-    assert "SNOOZY_SNAKE_AUTO_INSTALL=0 turns it off for every package" in message
+    assert "SNOOZY_AUTO_INSTALL=0 turns it off for every package" in message
     assert "set_autoinstall(True)" not in message
     assert "automatically failed" not in message
     _nothing_printed(capsys)
@@ -471,7 +471,7 @@ def test_torch_extra_and_requirement_can_be_set(host):
     with pytest.raises(ImportError, match=r'`pip install "torch>=2.2"`'):
         bare.ensure_torch()
     # a host that declares no torch: plain "torch"
-    other = LazyImporter("snoozy-snake", env_var="OTHER_HOST_AUTO_INSTALL")
+    other = LazyImporter("snoozy", env_var="OTHER_HOST_AUTO_INSTALL")
     other.set_autoinstall(False)
     with pytest.raises(ImportError, match=r'`pip install "torch"`'):
         other.ensure_torch()
@@ -549,7 +549,7 @@ def test_a_module_that_lazy_imports_from_another_thread_while_imported(
     )
     monkeypatch.syspath_prepend(str(tmp_path))
     host._lazy._verified.clear()
-    module = host.lazy_import("snoozy_reentrant", requirements=["snoozy-snake"])
+    module = host.lazy_import("snoozy_reentrant", requirements=["snoozy"])
     assert module.finished is True
     assert module.got == [json]
     sys.modules.pop("snoozy_reentrant", None)

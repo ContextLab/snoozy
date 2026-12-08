@@ -1,10 +1,10 @@
-# snoozy-snake
+# snoozy
 Lazy importer for Python! 🐍💤
 
-snoozy-snake lets a Python package import its optional dependencies at the
+snoozy lets a Python package import its optional dependencies at the
 moment they are needed, and install them first if they are missing. The package
 that uses it (the *host*) declares its optional dependencies as extras in its
-own `pyproject.toml`, as usual; snoozy-snake reads them back from the host's
+own `pyproject.toml`, as usual; snoozy reads them back from the host's
 installed metadata, so there is no second list of requirements to keep in step.
 
 It works in any Python process (scripts, tests, notebooks). Its only runtime
@@ -13,10 +13,10 @@ Python 3.10 or later.
 
 ## Installing
 
-snoozy-snake is not on PyPI yet. Install it from this repository:
+snoozy is not on PyPI yet. Install it from this repository:
 
 ```bash
-pip install "snoozy-snake @ git+https://github.com/ContextLab/snoozy-snake"
+pip install "snoozy @ git+https://github.com/ContextLab/snoozy-snake"
 ```
 
 ## Quickstart for a host package
@@ -26,7 +26,7 @@ Say the host is distributed as `mypackage` and declares these extras:
 ```toml
 [project]
 name = "mypackage"
-dependencies = ["snoozy-snake"]
+dependencies = ["snoozy"]
 
 [project.optional-dependencies]
 images = ["pillow>=10", "tifffile>=2023.1"]
@@ -37,7 +37,7 @@ Create one `LazyImporter` for the host, in a module of its own:
 
 ```python
 # mypackage/_lazy.py
-from snoozy_snake import LazyImporter
+from snoozy import LazyImporter
 
 _lazy = LazyImporter("mypackage", set_autoinstall_name="mypackage.set_autoinstall")
 lazy_import = _lazy.lazy_import
@@ -93,7 +93,7 @@ every character that is not a letter or a digit replaced by `_`, followed by
 `_AUTO_INSTALL` (`pydata-wrangler` gives `PYDATA_WRANGLER_AUTO_INSTALL`).
 
 `distribution_for_module` maps an import name to a distribution name where the
-two differ. The defaults (`snoozy_snake.DEFAULT_DISTRIBUTIONS`) include `PIL` →
+two differ. The defaults (`snoozy.DEFAULT_DISTRIBUTIONS`) include `PIL` →
 `pillow`, `sklearn` → `scikit-learn`, `skimage` → `scikit-image`, `cv2` →
 `opencv-python` and `yaml` → `pyyaml`. A name that is not in the map is looked
 up as itself; case, `-`, `_` and `.` do not matter, so `sentence_transformers`
@@ -125,7 +125,7 @@ The module also exports the pieces that do not depend on a host:
 There are three switches. `autoinstall_enabled()` applies them in this order,
 and the first rule that applies wins:
 
-1. The environment variable `SNOOZY_SNAKE_AUTO_INSTALL` set to `0`, `false`,
+1. The environment variable `SNOOZY_AUTO_INSTALL` set to `0`, `false`,
    `no` or `off` (in any letter case): installation is off for every host
    package. Neither the host's variable nor `set_autoinstall(True)` turns it
    back on.
@@ -136,7 +136,7 @@ and the first rule that applies wins:
 4. Otherwise installation is on.
 
 Any other value of either variable (`1`, `true`, empty, unset) means "not off".
-It never forces installation on: `SNOOZY_SNAKE_AUTO_INSTALL=1` does not override
+It never forces installation on: `SNOOZY_AUTO_INSTALL=1` does not override
 a host variable or a `set_autoinstall(False)` call. The variables are read each
 time, not once at import.
 
@@ -242,7 +242,7 @@ def ensure_browser():
 Both [htfa](https://github.com/ContextLab/htfa) and
 [hypertools](https://github.com/ContextLab/hypertools) carry their own
 installer module. Each can replace it with the shim below and add
-`snoozy-snake` to its dependencies.
+`snoozy` to its dependencies.
 
 What was tried: the shims were put into copies of the two packages, and with
 the test edits listed here, htfa's `tests/test_lazy.py` (the 32 tests that need
@@ -256,11 +256,11 @@ and htfa's `network` tests were not run.
 `htfa/_lazy.py` becomes:
 
 ```python
-"""Import optional dependencies, installing them on demand (snoozy-snake)."""
+"""Import optional dependencies, installing them on demand (snoozy)."""
 
-from snoozy_snake import LazyImporter, imported_distributions, torch_index_url
-from snoozy_snake import find_nvidia_smi as _find_nvidia_smi
-from snoozy_snake._importer import _find_spec
+from snoozy import LazyImporter, imported_distributions, torch_index_url
+from snoozy import find_nvidia_smi as _find_nvidia_smi
+from snoozy._importer import _find_spec
 
 _lazy = LazyImporter(
     "htfa", torch_extra="gpu", set_autoinstall_name="htfa.set_autoinstall"
@@ -293,7 +293,7 @@ Test edits:
   assertion would fail; the message still names `tifffile 2022.10.10`, asks for
   a restart and gives the command.
 - Not run: the tests that build a venv install htfa into it, which then also
-  needs snoozy-snake to be installable there.
+  needs snoozy to be installable there.
 
 ### hypertools
 
@@ -301,7 +301,7 @@ In `hypertools/_shared/lazy_import.py`, everything above `_installed_version`
 is replaced by:
 
 ```python
-"""Import optional dependencies, installing them on demand (snoozy-snake)."""
+"""Import optional dependencies, installing them on demand (snoozy)."""
 
 import importlib
 import os
@@ -310,8 +310,8 @@ import subprocess
 import sys
 from importlib import metadata
 
-from snoozy_snake import LazyImporter
-from snoozy_snake import meets_floor as _meets_floor
+from snoozy import LazyImporter
+from snoozy import meets_floor as _meets_floor
 
 EXTRA_FOR_MODULE = {...}  # the existing map, unchanged
 
@@ -350,12 +350,12 @@ Test edits (41 changed lines in the two files):
   looks for `hypertools: installing ...` or `hypertools: upgrading ...` (three
   places).
 - The two tests that copy `lazy_import.py` alone into a fresh venv install
-  snoozy-snake there instead, and the step that runs without `packaging` is
-  removed (snoozy-snake requires `packaging`).
+  snoozy there instead, and the step that runs without `packaging` is
+  removed (snoozy requires `packaging`).
 
 ### Where the two differed
 
-| | htfa | hypertools | snoozy-snake |
+| | htfa | hypertools | snoozy |
 |-|-|-|-|
 | Notices | standard error | standard output | Standard error (htfa), so a program's standard output stays its own. |
 | Notice text | `installing X...` | `installing X ...` | hypertools' form; htfa's tests look only for `installing`. |

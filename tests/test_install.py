@@ -1,6 +1,6 @@
 """Real installs: fresh virtual environments, real pip and uv, real packages.
 
-Each test builds a throwaway venv, installs snoozy-snake and the throwaway host
+Each test builds a throwaway venv, installs snoozy and the throwaway host
 package into it, and runs the host's lazy imports in a fresh interpreter of
 that venv. They download from PyPI, so they carry the ``network`` marker
 (``pytest -m network``).
@@ -200,7 +200,7 @@ def test_explicit_requirements_for_a_host_without_metadata(tmp_path):
     read; explicit requirements still install."""
     py = make_venv(tmp_path, host=False)
     code = (
-        "from snoozy_snake import LazyImporter\n"
+        "from snoozy import LazyImporter\n"
         "lazy = LazyImporter('snoozy-not-installed', prefix='nohost')\n"
         "m = lazy.lazy_import('tomli', purpose='a test', requirements=['tomli'])\n"
         "print('imported', m.__name__)\n"
@@ -262,7 +262,7 @@ def test_the_host_is_never_handed_to_the_installer(tmp_path):
     record = (
         "import importlib.metadata as md, json\n"
         "print(json.dumps({d: md.distribution(d).read_text('direct_url.json') "
-        "for d in ('snoozy-host', 'snoozy-snake')}))\n"
+        "for d in ('snoozy-host', 'snoozy')}))\n"
     )
     before = json.loads(run_python(py, record).stdout)
     assert all('"editable"' in text for text in before.values()), before
@@ -406,7 +406,7 @@ def test_an_outdated_imported_package_blocks_the_extra_before_any_install(tmp_pa
 
 @pytest.mark.parametrize("installer", ["pip", "uv"])
 def test_install_keeps_versions_of_imported_packages(tmp_path, installer):
-    """packaging (imported by snoozy-snake itself) is older than the newest
+    """packaging (imported by snoozy itself) is older than the newest
     pyproject-api needs. The install must pick a pyproject-api that works with
     the loaded packaging rather than upgrade packaging under the running
     process. (pyproject-api 1.9.1 and later require packaging>=25.)"""

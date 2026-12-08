@@ -146,15 +146,15 @@ class LazyImporter:
 
     Examples
     --------
-    snoozy-snake itself is used as the host here, because it is certain to be
+    snoozy itself is used as the host here, because it is certain to be
     installed where this example runs.
 
-    >>> from snoozy_snake import LazyImporter
-    >>> lazy = LazyImporter("snoozy-snake", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
+    >>> from snoozy import LazyImporter
+    >>> lazy = LazyImporter("snoozy", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
     >>> lazy.lazy_import("json").__name__
     'json'
     >>> lazy.install_command("dev")
-    'pip install "snoozy-snake[dev]"'
+    'pip install "snoozy[dev]"'
     >>> "pytest>=8" in lazy.extra_requirements("dev")
     True
     >>> with lazy.set_autoinstall(False):
@@ -216,7 +216,7 @@ class LazyImporter:
         block.
 
         The call overrides this host's environment variable in both directions.
-        It cannot turn installation on while ``SNOOZY_SNAKE_AUTO_INSTALL`` turns
+        It cannot turn installation on while ``SNOOZY_AUTO_INSTALL`` turns
         it off (see `autoinstall_enabled`).
 
         Parameters
@@ -237,8 +237,8 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> lazy = LazyImporter("snoozy-snake", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
+        >>> from snoozy import LazyImporter
+        >>> lazy = LazyImporter("snoozy", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
         >>> lazy.set_autoinstall(False)
         set_autoinstall(False)
         >>> lazy.autoinstall_enabled()
@@ -259,8 +259,8 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> lazy = LazyImporter("snoozy-snake", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
+        >>> from snoozy import LazyImporter
+        >>> lazy = LazyImporter("snoozy", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
         >>> _ = lazy.set_autoinstall(False)
         >>> lazy.reset_autoinstall()
         >>> lazy.autoinstall_enabled()
@@ -273,7 +273,7 @@ class LazyImporter:
 
         Decided in this order; the first rule that applies wins:
 
-        1. ``SNOOZY_SNAKE_AUTO_INSTALL`` set to ``0``, ``false``, ``no`` or
+        1. ``SNOOZY_AUTO_INSTALL`` set to ``0``, ``false``, ``no`` or
            ``off``: installation is off for every host, and nothing below can
            turn it on.
         2. The newest `set_autoinstall` call still in force: its value.
@@ -292,8 +292,8 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> lazy = LazyImporter("snoozy-snake", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
+        >>> from snoozy import LazyImporter
+        >>> lazy = LazyImporter("snoozy", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
         >>> lazy.autoinstall_enabled()
         True
         """
@@ -320,8 +320,8 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> lazy = LazyImporter("snoozy-snake", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
+        >>> from snoozy import LazyImporter
+        >>> lazy = LazyImporter("snoozy", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
         >>> with lazy.set_autoinstall(False):
         ...     lazy.subprocess_env({})
         {'SNOOZY_EXAMPLE_AUTO_INSTALL': '0'}
@@ -410,8 +410,8 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> lazy = LazyImporter("snoozy-snake")
+        >>> from snoozy import LazyImporter
+        >>> lazy = LazyImporter("snoozy")
         >>> [r for r in lazy.extra_requirements("dev") if r.startswith("pytest")]
         ['pytest>=8']
         """
@@ -447,8 +447,8 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> LazyImporter("snoozy-snake").declared_requirement("packaging.version")
+        >>> from snoozy import LazyImporter
+        >>> LazyImporter("snoozy").declared_requirement("packaging.version")
         'packaging>=21'
         """
         top = module.split(".")[0]
@@ -491,7 +491,7 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
+        >>> from snoozy import LazyImporter
         >>> LazyImporter("htfa").install_command("plot")
         'pip install "htfa[plot]"'
         """
@@ -535,8 +535,8 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> lazy = LazyImporter("snoozy-snake")
+        >>> from snoozy import LazyImporter
+        >>> lazy = LazyImporter("snoozy")
         >>> lazy.outdated_requirements(["packaging>=1"])
         []
         >>> lazy.outdated_requirements(extra="dev")
@@ -736,8 +736,8 @@ class LazyImporter:
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> lazy = LazyImporter("snoozy-snake", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
+        >>> from snoozy import LazyImporter
+        >>> lazy = LazyImporter("snoozy", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
         >>> lazy.lazy_import("json.decoder", purpose="an example").__name__
         'json.decoder'
         >>> with lazy.set_autoinstall(False):
@@ -745,7 +745,7 @@ class LazyImporter:
         Traceback (most recent call last):
             ...
         ImportError: no_such_module_xyz is not installed (needed for a demo). \
-Install it with `pip install "snoozy-snake[dev]"` (automatic installation is off).
+Install it with `pip install "snoozy[dev]"` (automatic installation is off).
         """
         top = module.split(".")[0]
         extra = extra or self._extra_for_module.get(top)
@@ -831,16 +831,16 @@ Install it with `pip install "snoozy-snake[dev]"` (automatic installation is off
 
         Examples
         --------
-        >>> from snoozy_snake import LazyImporter
-        >>> lazy = LazyImporter("snoozy-snake", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
+        >>> from snoozy import LazyImporter
+        >>> lazy = LazyImporter("snoozy", env_var="SNOOZY_EXAMPLE_AUTO_INSTALL")
         >>> lazy.require("packaging.version").__name__
         'packaging.version'
         >>> lazy.require("no_such_module_xyz")
         Traceback (most recent call last):
             ...
-        ImportError: no_such_module_xyz is not installed, and snoozy-snake does \
+        ImportError: no_such_module_xyz is not installed, and snoozy does \
 not declare it in any extra, so it is not installed automatically; install it \
-yourself, or pass the snoozy-snake extra that provides it
+yourself, or pass the snoozy extra that provides it
         """
         if not isinstance(module, str) or not module or module.startswith("."):
             raise ValueError(f"require needs an absolute module name, got {module!r}")

@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from types import TracebackType
 
 #: Environment variable that turns installation off for every host package.
-GLOBAL_ENV_VAR = "SNOOZY_SNAKE_AUTO_INSTALL"
+GLOBAL_ENV_VAR = "SNOOZY_AUTO_INSTALL"
 
 #: Values (case-insensitive, surrounding space ignored) that mean "off".
 OFF_VALUES = ("0", "false", "no", "off")
@@ -95,7 +95,7 @@ class Switch:
             return self._base_enabled
 
     def global_off(self) -> bool:
-        """Whether ``SNOOZY_SNAKE_AUTO_INSTALL`` turns every host off."""
+        """Whether ``SNOOZY_AUTO_INSTALL`` turns every host off."""
         return env_is_off(GLOBAL_ENV_VAR)
 
     def enabled(self) -> bool:

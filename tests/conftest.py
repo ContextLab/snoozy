@@ -57,7 +57,7 @@ def _host_module(host_site):
 def host(_host_module, monkeypatch):
     """The imported host module, with its switch and the variables reset."""
     monkeypatch.delenv("SNOOZY_HOST_AUTO_INSTALL", raising=False)
-    monkeypatch.delenv("SNOOZY_SNAKE_AUTO_INSTALL", raising=False)
+    monkeypatch.delenv("SNOOZY_AUTO_INSTALL", raising=False)
     _host_module._lazy.reset_autoinstall()
     yield _host_module
     _host_module._lazy.reset_autoinstall()
@@ -68,6 +68,6 @@ def child_env(host_site):
     """Environment for a child interpreter that can import the host."""
     env = dict(os.environ)
     env.pop("SNOOZY_HOST_AUTO_INSTALL", None)
-    env.pop("SNOOZY_SNAKE_AUTO_INSTALL", None)
+    env.pop("SNOOZY_AUTO_INSTALL", None)
     env["PYTHONPATH"] = str(host_site)
     return env

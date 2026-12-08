@@ -5,5 +5,5 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _no_opt_out_variables(monkeypatch):
-    for name in ("SNOOZY_SNAKE_AUTO_INSTALL", "SNOOZY_EXAMPLE_AUTO_INSTALL"):
+    for name in ("SNOOZY_AUTO_INSTALL", "SNOOZY_EXAMPLE_AUTO_INSTALL"):
         monkeypatch.delenv(name, raising=False)

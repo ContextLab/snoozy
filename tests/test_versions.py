@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from snoozy_snake import (
+from snoozy import (
     imported_distributions,
     imported_modules_of,
     meets_floor,
@@ -44,18 +44,17 @@ def test_distribution_names_in_any_spelling(_host_module):
     assert (
         outdated_requirements(
             [
-                "snoozy-snake>=0.0.1",
-                "snoozy_snake>=0.0.1",
-                "Snoozy.Snake>=0.0.1",
+                "snoozy>=0.0.1",
+                "Snoozy>=0.0.1",
+                "snoozy_host>=0.1",
+                "Snoozy.Host>=0.1",
                 "snoozy-host[images]>=0.1",
             ]
         )
         == []
     )
-    have = metadata.version("snoozy-snake")
-    assert outdated_requirements(["snoozy_snake>=999"]) == [
-        ("snoozy_snake>=999", "snoozy_snake", have)
-    ]
+    have = metadata.version("snoozy")
+    assert outdated_requirements(["snoozy>=999"]) == [("snoozy>=999", "snoozy", have)]
     assert outdated_requirements(["snoozy-host[images]>=999"]) == [
         ("snoozy-host[images]>=999", "snoozy-host", "1.0")
     ]
@@ -129,12 +128,9 @@ def test_imported_modules_of():
 
 
 def test_imported_distributions_pins_only_loaded_packages():
-    # A clean interpreter: packaging is imported (by snoozy-snake itself);
+    # A clean interpreter: packaging is imported (by snoozy itself);
     # pytest and twine are installed but not imported.
-    code = (
-        "import json, snoozy_snake; "
-        "print(json.dumps(snoozy_snake.imported_distributions()))"
-    )
+    code = "import json, snoozy; print(json.dumps(snoozy.imported_distributions()))"
     out = subprocess.run(
         [sys.executable, "-I", "-c", code], capture_output=True, text=True
     )
@@ -142,7 +138,7 @@ def test_imported_distributions_pins_only_loaded_packages():
     assert out.returncode == 0, out.stderr
     pins = json.loads(out.stdout)
     assert pins["packaging"] == metadata.version("packaging")
-    assert pins["snoozy-snake"] == metadata.version("snoozy-snake")
+    assert pins["snoozy"] == metadata.version("snoozy")
     assert "pytest" not in pins
     assert "twine" not in pins
     assert "json" not in pins  # the standard library has no distribution

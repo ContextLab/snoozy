@@ -3,7 +3,7 @@
 A host package creates one `LazyImporter` and calls it from inside the functions
 that need an optional library::
 
-    from snoozy_snake import LazyImporter
+    from snoozy import LazyImporter
 
     lazy = LazyImporter("mypackage")
 

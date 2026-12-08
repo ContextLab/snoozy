@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from snoozy_snake import (
+from snoozy import (
     CUDA_WHEEL_TAGS,
     TORCH_INDEX,
     find_executable,
