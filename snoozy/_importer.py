@@ -621,6 +621,9 @@ class LazyImporter:
     ) -> ModuleType:
         """Import ``module``; if that fails, install what ``plan`` says and retry.
 
+        Only ``ModuleNotFoundError`` counts as a failed import here: any other
+        ``ImportError`` is raised unchanged, because it comes from a package
+        that is installed and broken, which an install would not repair.
         ``plan`` is called with the import's error and returns the requirements
         to install, the manual command, and whether torch goes through the
         wheel-index selection; it raises ``ImportError`` when there is nothing
@@ -632,7 +635,12 @@ class LazyImporter:
             seen = _INSTALL_COUNT[0]
             try:
                 return importlib.import_module(module)
-            except ImportError as first:
+            except ModuleNotFoundError as first:
+                # Only a module that cannot be found is a reason to install. Any
+                # other ImportError (a binary built against another library
+                # version, a name that is not there) comes from a package that
+                # is installed but does not import; installing would hide that,
+                # so it propagates unchanged.
                 requirements, manual, torch = plan(first)
                 if not self.autoinstall_enabled():
                     raise ImportError(

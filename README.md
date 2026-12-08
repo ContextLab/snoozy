@@ -168,6 +168,10 @@ subprocess.run([sys.executable, "worker.py"], env=_lazy.subprocess_env())
   host's installed metadata. `require("somelib")` raises `ImportError` for a
   library the host declares nowhere. (`lazy_import(..., requirements=[...])`
   installs the requirements the host's code passes.)
+- **A package that is installed but does not import is left alone.** Only a
+  module that cannot be found (`ModuleNotFoundError`) leads to an install. Any
+  other `ImportError`, such as a binary built against another version of a
+  library, is raised unchanged.
 - **The host itself is never installed.** The installer is given the extra's
   requirement strings, not `host[extra]`, so a development or branch install of
   the host is not replaced by a release. An extra that refers to the host

@@ -227,6 +227,45 @@ def test_set_autoinstall_off_fails_with_the_manual_command_without_an_installer(
     assert importlib.util.find_spec(MISSING) is None
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+def test_an_installed_module_that_fails_to_import_is_not_installed_over(
+    host, capsys, tmp_path, monkeypatch, enabled
+):
+    """A package that is there but broken raises its own error, with installation
+    on or off; nothing is installed, although the extra named would provide it."""
+    name = f"snoozy_broken_module_{'on' if enabled else 'off'}"
+    (tmp_path / f"{name}.py").write_text(
+        'raise ImportError("numpy.core.multiarray failed to import")\n'
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    importlib.invalidate_caches()
+    assert importlib.util.find_spec(name) is not None
+    host.set_autoinstall(enabled)
+    with pytest.raises(ImportError) as exc:
+        host.lazy_import(name, extra="images", purpose="tests")
+    assert str(exc.value) == "numpy.core.multiarray failed to import"
+    assert type(exc.value) is ImportError
+    _nothing_printed(capsys)
+
+
+def test_a_module_whose_own_dependency_is_missing_counts_as_missing(
+    host, capsys, tmp_path, monkeypatch
+):
+    """The module is there but imports something that is not: that is what an
+    extra is for, so it is reported (and, with installation on, installed)."""
+    name = "snoozy_module_with_missing_dependency"
+    (tmp_path / f"{name}.py").write_text(f"import {MISSING}\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    importlib.invalidate_caches()
+    host.set_autoinstall(False)
+    with pytest.raises(ImportError, match="is not installed") as exc:
+        host.lazy_import(name, extra="images")
+    assert '`pip install "snoozy-host[images]"`' in str(exc.value)
+    assert isinstance(exc.value.__cause__, ModuleNotFoundError)
+    assert exc.value.__cause__.name == MISSING
+    _nothing_printed(capsys)
+
+
 def test_a_module_no_extra_provides_fails_without_installing_anything(host, capsys):
     with pytest.raises(ImportError, match="declares no extra") as exc:
         host.lazy_import(MISSING)
