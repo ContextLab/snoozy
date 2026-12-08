@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "snoozy-snake"
+version = "0.1.0"
+description = "Lazy importer for Python: import optional dependencies, installing them on demand"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Contextual Dynamics Lab", email = "contextualdynamics@gmail.com" }]
+keywords = ["lazy-import", "optional-dependencies", "pip", "uv", "packaging"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Topic :: System :: Installation/Setup",
+  "Typing :: Typed",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dependencies = ["packaging>=21"]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "ruff>=0.5",
+  "mypy>=1.10",
+  "build>=1",
+  "twine>=5",
+  # the tests build a throwaway host distribution with these
+  "setuptools>=77",
+  "pip>=23.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/ContextLab/snoozy-snake"
+Repository = "https://github.com/ContextLab/snoozy-snake"
+
+[tool.setuptools.packages.find]
+include = ["snoozy_snake*"]
+
+[tool.setuptools.package-data]
+snoozy_snake = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "snoozy_snake"]
+addopts = "--doctest-modules --strict-markers -m 'not network and not slow'"
+markers = [
+  "network: requires network access (installs packages into throwaway venvs)",
+  "slow: long-running test (large downloads)",
+]
+
+[tool.ruff]
+line-length = 88
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "NPY"]
+
+[tool.mypy]
+files = ["snoozy_snake"]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = true
