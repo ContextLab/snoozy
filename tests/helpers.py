@@ -20,8 +20,8 @@ REPO = Path(__file__).resolve().parent.parent
 
 HOST_PYPROJECT = """\
 [build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+requires = ["flit_core>=3.9"]
+build-backend = "flit_core.buildapi"
 
 [project]
 name = "snoozy-host"
@@ -40,11 +40,10 @@ gpu = ["torch>=2.2"]
 never = ["tomli>=1; python_version < '3'"]
 mixed = ["tomli>=2.0.1", "colorama>=0.4; python_version < '3'"]
 under_score = ["idna>=3"]
+pair = ["tomli>=2.0.1", "idna>=3"]
 all = ["snoozy-host[toml,draw]"]
 loop = ["snoozy-host[loop]", "snoozy-host[toml]"]
 
-[tool.setuptools]
-packages = ["snoozy_host"]
 """
 
 # What a host package's own module looks like: the shim from the README.
@@ -190,7 +189,8 @@ def run_python(
         text=True,
         timeout=1800,
         env=full,
-        cwd=cwd,
+        # never the repository: its egg-info would shadow the installed metadata
+        cwd=cwd if cwd is not None else Path(py).parent.parent,
     )
     print(out.stdout, out.stderr)
     return out

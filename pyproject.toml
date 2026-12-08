@@ -36,7 +36,7 @@ dev = [
   "build>=1",
   "twine>=5",
   # the tests build a throwaway host distribution with these
-  "setuptools>=77",
+  "flit-core>=3.9",
   "pip>=23.1",
 ]
 

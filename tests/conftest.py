@@ -13,10 +13,10 @@ from helpers import write_host
 
 @pytest.fixture(scope="session")
 def host_site(tmp_path_factory):
-    """Directory holding a real install of the host (built with setuptools).
+    """Directory holding a real install of the host (built with flit-core).
 
     pip builds the wheel from the project on disk and installs it with
-    ``--target``; nothing is downloaded (the build backend is the setuptools of
+    ``--target``; nothing is downloaded (the build backend is the flit-core of
     the development environment) and the environment itself is not changed.
     """
     source = write_host(tmp_path_factory.mktemp("host-src"))
