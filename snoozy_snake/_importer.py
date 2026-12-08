@@ -11,7 +11,7 @@ import re
 import subprocess
 import sys
 import threading
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from types import ModuleType
 
 from packaging.requirements import Requirement
@@ -55,8 +55,11 @@ DEFAULT_DISTRIBUTIONS: dict[str, str] = {
     "pkg_resources": "setuptools",
 }
 
-# One install at a time in a process, whichever host asks.
+# One install at a time in a process, whichever host asks. The count goes up
+# after each install, so a thread that waited for the lock can tell that the
+# environment changed and look again before installing anything itself.
 _INSTALL_LOCK = threading.RLock()
+_INSTALL_COUNT = [0]
 
 _RESTART = " and restart Python (in a notebook, restart the kernel or runtime)"
 
@@ -610,41 +613,68 @@ class LazyImporter:
             )
 
     # -- importing -----------------------------------------------------------
-    def _install_missing(
+    def _import_or_install(
         self,
         module: str,
-        requirements: list[str],
-        manual: str,
         need: str,
-        first: ImportError,
-        torch: bool = False,
+        plan: Callable[[ImportError], tuple[list[str], str, bool]],
     ) -> ModuleType:
-        """Install ``requirements`` and import ``module``, which just failed."""
-        if not self.autoinstall_enabled():
-            raise ImportError(
-                f"{module} is not installed{need}. Install it with `{manual}` "
-                f"{self._off_hint()}."
-            ) from first
-        try:
-            if torch:
-                self._install_torch(need, manual)
-                requirements = [
-                    r
-                    for r in requirements
-                    if canonicalize_name(Requirement(r).name) != "torch"
-                ]
-            if requirements:
-                self.notice(f"installing {', '.join(requirements)}{need} ...")
-                self._install(list(requirements), manual)
-            return importlib.import_module(module)
-        except RestartRequiredError:
-            raise
-        except (subprocess.CalledProcessError, ImportError, ValueError) as second:
-            raise ImportError(
-                f"{module} is not installed{need}, and installing it automatically "
-                f"failed ({type(second).__name__}: {second}). "
-                f"Install it with `{manual}`."
-            ) from second
+        """Import ``module``; if that fails, install what ``plan`` says and retry.
+
+        ``plan`` is called with the import's error and returns the requirements
+        to install, the manual command, and whether torch goes through the
+        wheel-index selection; it raises ``ImportError`` when there is nothing
+        to install. The lock is held for the install only, never for an import:
+        a module that calls `lazy_import` while it is being imported must not
+        wait on a thread that waits for that import.
+        """
+        while True:
+            seen = _INSTALL_COUNT[0]
+            try:
+                return importlib.import_module(module)
+            except ImportError as first:
+                requirements, manual, torch = plan(first)
+                if not self.autoinstall_enabled():
+                    raise ImportError(
+                        f"{module} is not installed{need}. Install it with "
+                        f"`{manual}` {self._off_hint()}."
+                    ) from first
+                with _INSTALL_LOCK:
+                    if _INSTALL_COUNT[0] != seen:
+                        continue  # another thread installed meanwhile: look again
+                    try:
+                        if torch:
+                            self._install_torch(need, manual)
+                            requirements = [
+                                r
+                                for r in requirements
+                                if canonicalize_name(Requirement(r).name) != "torch"
+                            ]
+                        if requirements:
+                            self.notice(
+                                f"installing {', '.join(requirements)}{need} ..."
+                            )
+                            self._install(list(requirements), manual)
+                    except RestartRequiredError:
+                        raise
+                    except (
+                        subprocess.CalledProcessError,
+                        ImportError,
+                        ValueError,
+                    ) as second:
+                        raise self._failed(module, need, manual, second) from second
+                    _INSTALL_COUNT[0] += 1
+            try:
+                return importlib.import_module(module)
+            except ImportError as second:
+                raise self._failed(module, need, manual, second) from second
+
+    @staticmethod
+    def _failed(module: str, need: str, manual: str, err: Exception) -> ImportError:
+        return ImportError(
+            f"{module} is not installed{need}, and installing it automatically "
+            f"failed ({type(err).__name__}: {err}). Install it with `{manual}`."
+        )
 
     def lazy_import(
         self,
@@ -737,36 +767,34 @@ Install it with `pip install "snoozy-snake[dev]"` (automatic installation is off
                 # nothing to check an installed module against. A missing
                 # module still reports this, below.
                 problem = err
-        with _INSTALL_LOCK:
-            outdated = _outdated_requirements(declared) if declared else []
-            if outdated:
-                # before the import: an upgrade is only possible while the old
-                # version is not imported yet
-                assert declared is not None
-                self._upgrade_outdated(outdated, declared, extra, need)
-            try:
-                imported = importlib.import_module(module)
-            except ImportError as first:
-                if problem is not None:
-                    raise ImportError(
-                        f"{module} is not installed{need}, and what to install "
-                        f"could not be read from the package metadata of "
-                        f"{self.prefix} ({type(problem).__name__}: {problem})."
-                    ) from first
-                if declared is None:
-                    raise ImportError(
-                        f"{module} is not installed{need}, and {self.prefix} "
-                        "declares no extra that provides it."
-                    ) from first
-                manual = self._manual_command(extra, declared) or ""
-                imported = self._install_missing(
-                    module,
-                    declared,
-                    manual,
-                    need,
-                    first,
-                    torch=top == "torch" and explicit is None,
-                )
+        if declared and _outdated_requirements(declared):
+            # before the import: an upgrade is only possible while the old
+            # version is not imported yet
+            with _INSTALL_LOCK:
+                outdated = _outdated_requirements(declared)  # another thread?
+                if outdated:
+                    self._upgrade_outdated(outdated, declared, extra, need)
+                    _INSTALL_COUNT[0] += 1
+
+        def plan(first: ImportError) -> tuple[list[str], str, bool]:
+            if problem is not None and extra and not self.autoinstall_enabled():
+                # off: the command is all there is to say
+                return [], self.install_command(extra), False
+            if problem is not None:
+                raise ImportError(
+                    f"{module} is not installed{need}, and what to install "
+                    f"could not be read from the package metadata of "
+                    f"{self.prefix} ({type(problem).__name__}: {problem})."
+                ) from first
+            if declared is None:
+                raise ImportError(
+                    f"{module} is not installed{need}, and {self.prefix} "
+                    "declares no extra that provides it."
+                ) from first
+            manual = self._manual_command(extra, declared) or ""
+            return declared, manual, top == "torch" and explicit is None
+
+        imported = self._import_or_install(module, need, plan)
         self._verified.add(key)
         return imported
 
@@ -821,14 +849,12 @@ yourself, or pass the snoozy-snake extra that provides it
             return importlib.import_module(module)
         if extra is not None:
             return self.lazy_import(module, extra)
-        try:
-            return importlib.import_module(module)
-        except ImportError as first:
-            spec = self.declared_requirement(module)
-            with _INSTALL_LOCK:
-                return self._install_missing(
-                    module, [spec], f'pip install "{spec}"', "", first
-                )
+
+        def plan(first: ImportError) -> tuple[list[str], str, bool]:
+            spec = self.declared_requirement(module)  # ImportError if undeclared
+            return [spec], f'pip install "{spec}"', False
+
+        return self._import_or_install(module, "", plan)
 
     # -- torch -----------------------------------------------------------------
     def _torch_spec(self) -> str:
@@ -893,14 +919,16 @@ yourself, or pass the snoozy-snake extra that provides it
                 f"torch is not installed{need}. Install it with `{manual}` "
                 f"{self._off_hint()}."
             )
-        with _INSTALL_LOCK:
-            try:
-                self._install_torch(need, manual)
-                return importlib.import_module("torch")
-            except RestartRequiredError:
-                raise
-            except (subprocess.CalledProcessError, ImportError) as err:
-                raise ImportError(
-                    f"torch could not be installed automatically{need} "
-                    f"({type(err).__name__}). Install it with `{manual}`."
-                ) from err
+        try:
+            with _INSTALL_LOCK:
+                if not _find_spec("torch"):  # another thread may have installed it
+                    self._install_torch(need, manual)
+                    _INSTALL_COUNT[0] += 1
+            return importlib.import_module("torch")
+        except RestartRequiredError:
+            raise
+        except (subprocess.CalledProcessError, ImportError) as err:
+            raise ImportError(
+                f"torch could not be installed automatically{need} "
+                f"({type(err).__name__}). Install it with `{manual}`."
+            ) from err

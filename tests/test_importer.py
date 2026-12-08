@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib.metadata as metadata
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 
@@ -36,7 +37,7 @@ def _nothing_printed(capsys):
 def test_the_host_is_really_installed(host, host_site):
     dist = metadata.distribution("snoozy-host")
     assert dist.version == "1.0"
-    assert str(host_site) in str(dist.locate_file(""))
+    assert os.path.samefile(dist.locate_file(""), host_site)
     assert host._lazy.distribution == "snoozy-host"
     assert repr(host._lazy) == "LazyImporter('snoozy-host')"
 
@@ -514,3 +515,41 @@ def test_the_setting_reaches_a_child_process_that_would_install(host, child_env)
     assert "automatic installation is off" in out.stdout
     assert out.stdout.strip().endswith("False")
     assert "installing" not in out.stderr
+
+
+def test_installation_off_names_the_command_even_without_metadata(capsys):
+    # with installation off, nothing would be read from the metadata anyway
+    lazy = LazyImporter("snoozy-no-such-distribution-xyz")
+    with lazy.set_autoinstall(False), pytest.raises(ImportError) as exc:
+        lazy.lazy_import(MISSING, extra="images", purpose="a test")
+    assert str(exc.value) == (
+        f"{MISSING} is not installed (needed for a test). Install it with "
+        '`pip install "snoozy-no-such-distribution-xyz[images]"` '
+        "(automatic installation is off)."
+    )
+    _nothing_printed(capsys)
+
+
+def test_a_module_that_lazy_imports_from_another_thread_while_imported(
+    host, tmp_path, monkeypatch
+):
+    """The install lock is never held across an import. Here the module being
+    imported starts a thread that calls ``lazy_import`` and waits for it; were
+    the lock held by the importing thread, that thread would never finish."""
+    (tmp_path / "snoozy_reentrant.py").write_text(
+        "import threading\n"
+        "import snoozy_host\n"
+        "got = []\n"
+        "thread = threading.Thread(\n"
+        "    target=lambda: got.append(snoozy_host.lazy_import('json', extra='toml'))\n"
+        ")\n"
+        "thread.start()\n"
+        "thread.join(20)\n"
+        "finished = not thread.is_alive()\n"
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    host._lazy._verified.clear()
+    module = host.lazy_import("snoozy_reentrant", requirements=["snoozy-snake"])
+    assert module.finished is True
+    assert module.got == [json]
+    sys.modules.pop("snoozy_reentrant", None)

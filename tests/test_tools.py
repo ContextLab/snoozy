@@ -120,7 +120,8 @@ def test_find_executable_ignores_a_link_into_the_cwd(tmp_path, monkeypatch):
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     monkeypatch.chdir(elsewhere)
-    assert find_executable("snoozytool") == str(outside / target.name)
+    found = find_executable("snoozytool")
+    assert found is not None and Path(found) == outside / target.name
 
 
 def test_find_executable_skips_files_that_are_not_executable(tmp_path, monkeypatch):
