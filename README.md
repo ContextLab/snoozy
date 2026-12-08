@@ -13,10 +13,8 @@ Python 3.10 or later.
 
 ## Installing
 
-snoozy is not on PyPI yet. Install it from this repository:
-
 ```bash
-pip install "snoozy @ git+https://github.com/ContextLab/snoozy"
+pip install snoozy
 ```
 
 ## Quickstart for a host package
@@ -76,7 +74,7 @@ PIL.Image is not installed (needed for reading images). Install it with `pip ins
 
 ```python
 LazyImporter(
-    distribution,                  # the host's distribution name, e.g. "htfa"
+    distribution,                  # the host's distribution name, e.g. "mypackage"
     *,
     env_var=None,                  # default: "<DISTRIBUTION>_AUTO_INSTALL"
     extra_for_module=None,         # {"plotly": "interactive", ...}
@@ -84,7 +82,7 @@ LazyImporter(
     prefix=None,                   # name in notices and errors; default: distribution
     torch_extra=None,              # extra named when torch is missing
     torch_requirement=None,        # default: what the host declares, else "torch"
-    set_autoinstall_name=None,     # e.g. "htfa.set_autoinstall", for error messages
+    set_autoinstall_name=None,     # e.g. "mypackage.set_autoinstall", for error messages
 )
 ```
 
@@ -131,7 +129,7 @@ and the first rule that applies wins:
    back on.
 2. The newest `set_autoinstall(...)` call still in force for the host: its
    value. It overrides the host's variable in both directions.
-3. The host's environment variable (for example `HTFA_AUTO_INSTALL`) set to
+3. The host's environment variable (for example `MYPACKAGE_AUTO_INSTALL`) set to
    `0`, `false`, `no` or `off`: off for that host.
 4. Otherwise installation is on.
 
@@ -236,139 +234,6 @@ def ensure_browser():
     _lazy.notice("downloading a browser for static image export ...")
     download_browser()
 ```
-
-## Migrating
-
-Both [htfa](https://github.com/ContextLab/htfa) and
-[hypertools](https://github.com/ContextLab/hypertools) carry their own
-installer module. Each can replace it with the shim below and add
-`snoozy` to its dependencies.
-
-What was tried: the shims were put into copies of the two packages, and with
-the test edits listed here, htfa's `tests/test_lazy.py` (the 32 tests that need
-no network) and hypertools' `tests/test_lazy_import.py` and
-`tests/test_lazy_import_versions.py` (67 tests, without the `bigdata` one) gave
-the same results as before the change. The other test files of the two packages
-and htfa's `network` tests were not run.
-
-### htfa
-
-`htfa/_lazy.py` becomes:
-
-```python
-"""Import optional dependencies, installing them on demand (snoozy)."""
-
-from snoozy import LazyImporter, imported_distributions, torch_index_url
-from snoozy import find_nvidia_smi as _find_nvidia_smi
-from snoozy._importer import _find_spec
-
-_lazy = LazyImporter(
-    "htfa", torch_extra="gpu", set_autoinstall_name="htfa.set_autoinstall"
-)
-lazy_import = _lazy.lazy_import
-require = _lazy.require
-set_autoinstall = _lazy.set_autoinstall
-autoinstall_enabled = _lazy.autoinstall_enabled
-extra_requirements = _lazy.extra_requirements
-declared_requirement = _lazy.declared_requirement
-ensure_torch = _lazy.ensure_torch
-_installer = _lazy._installer
-```
-
-`htfa.require`, `htfa.set_autoinstall`, `HTFA_AUTO_INSTALL` and every
-`lazy_import(module, extra, purpose)` call keep working.
-`imported_distributions`, `torch_index_url`, `_find_nvidia_smi`, `_find_spec`
-and `_installer` are in the shim only because htfa's tests use them.
-
-Test edits:
-
-- `conftest.py` and the `_reset_autoinstall` fixture in `tests/test_lazy.py`
-  set `_lazy._override`; they call `_lazy._lazy.reset_autoinstall()` instead
-  (three lines). With these, the 32 tests gave 31 passed and 1 skipped, as
-  before.
-- Not run, expected from reading the test:
-  `test_install_conflicting_with_imported_package_asks_for_restart` asserts
-  `"tifffile==2022.10.10" in out.stderr`, the installer's own output. The
-  outdated, imported tifffile is now reported before an installer runs, so that
-  assertion would fail; the message still names `tifffile 2022.10.10`, asks for
-  a restart and gives the command.
-- Not run: the tests that build a venv install htfa into it, which then also
-  needs snoozy to be installable there.
-
-### hypertools
-
-In `hypertools/_shared/lazy_import.py`, everything above `_installed_version`
-is replaced by:
-
-```python
-"""Import optional dependencies, installing them on demand (snoozy)."""
-
-import importlib
-import os
-import shutil
-import subprocess
-import sys
-from importlib import metadata
-
-from snoozy import LazyImporter
-from snoozy import meets_floor as _meets_floor
-
-EXTRA_FOR_MODULE = {...}  # the existing map, unchanged
-
-_lazy = LazyImporter(
-    "hypertools",
-    extra_for_module=EXTRA_FOR_MODULE,
-    set_autoinstall_name="hypertools.set_autoinstall",
-)
-lazy_import = _lazy.lazy_import
-set_autoinstall = _lazy.set_autoinstall
-auto_install_enabled = _lazy.autoinstall_enabled
-subprocess_env = _lazy.subprocess_env
-extra_requirements = _lazy.extra_requirements
-install_command = _lazy.install_command
-outdated_requirements = _lazy.outdated_requirements
-_notice = _lazy.notice
-_VERSIONS_VERIFIED = _lazy._verified
-
-CHROME_APT_PACKAGES = ...  # unchanged
-APT_TIMEOUT_SECONDS = 600
-_kaleido_ready = False
-```
-
-`_installed_version`, `_kaleido_can_render`, `_apt_install` and
-`ensure_kaleido_chrome` stay as they are; they use only the names above.
-`hypertools.set_autoinstall`, `HYPERTOOLS_AUTO_INSTALL` and every
-`lazy_import(module, purpose=...)` call keep working.
-
-Test edits (41 changed lines in the two files):
-
-- The `_restore_autoinstall` fixture (in both test files) patches
-  `_AUTO_INSTALL_SCOPES` and `_AUTO_INSTALL_BASELINE`; it calls
-  `L._lazy.reset_autoinstall()` before and after the test instead.
-- `L._AUTO_INSTALL_SCOPES` (three places) becomes `L._lazy._switch._scopes`.
-- Notices are on standard error: `out.stdout` becomes `out.stderr` where a test
-  looks for `hypertools: installing ...` or `hypertools: upgrading ...` (three
-  places).
-- The two tests that copy `lazy_import.py` alone into a fresh venv install
-  snoozy there instead, and the step that runs without `packaging` is
-  removed (snoozy requires `packaging`).
-
-### Where the two differed
-
-| | htfa | hypertools | snoozy |
-|-|-|-|-|
-| Notices | standard error | standard output | Standard error (htfa), so a program's standard output stays its own. |
-| Notice text | `installing X...` | `installing X ...` | hypertools' form; htfa's tests look only for `installing`. |
-| `set_autoinstall` | function; `bool(enabled)` | class; context manager; `TypeError` for a non-bool; default `True` | hypertools' behavior (a superset). It is a method that returns the context manager, not a class. |
-| "Is it on?" | `autoinstall_enabled()` | `auto_install_enabled()` | `autoinstall_enabled()`; the hypertools shim keeps its old name as an alias. |
-| `lazy_import` arguments | `(module, extra, purpose)` | `(module, purpose, extra, requirements)` | `(module, extra, purpose, requirements)`: htfa passes them by position, hypertools by keyword. |
-| "Off" values | `0`, `false`, `no` | also `off` | All four. |
-| Unknown extra | `declares no requirements for extra` | `declares no optional extra named` | hypertools' wording, which its tests match. |
-| How pip runs | `python -I -m pip`, private directory, constraints file, output shown on failure | `python -m pip install -q` | htfa's. |
-| Outdated installed extra | not checked; a conflict surfaces as the installer's failure | checked before importing | Checked before importing (hypertools); the constraints file (htfa) still guards everything the check does not see. |
-| Install failure message | includes the exception text | exception type only | htfa's. |
-| torch | `ensure_torch` picks the wheel index | installed as an ordinary extra | `lazy_import("torch")` goes through `ensure_torch` too. |
-| Without `packaging` | required | version check skipped | Required. |
 
 ## Development
 

@@ -80,8 +80,8 @@ def default_env_var(distribution: str) -> str:
 
     Examples
     --------
-    >>> default_env_var("htfa")
-    'HTFA_AUTO_INSTALL'
+    >>> default_env_var("mypackage")
+    'MYPACKAGE_AUTO_INSTALL'
     >>> default_env_var("pydata-wrangler")
     'PYDATA_WRANGLER_AUTO_INSTALL'
     """
@@ -107,7 +107,7 @@ class LazyImporter:
     ----------
     distribution : str
         The host's distribution name (what ``pip install`` takes), for example
-        ``"htfa"``.
+        ``"mypackage"``.
     env_var : str, optional
         Environment variable that turns installation off for this host when set
         to ``0``, ``false``, ``no`` or ``off``. Defaults to the distribution
@@ -132,7 +132,7 @@ class LazyImporter:
         metadata declares for torch, or ``"torch"`` if it declares nothing.
     set_autoinstall_name : str, optional
         The dotted name under which the host publishes `set_autoinstall`, for
-        example ``"hypertools.set_autoinstall"``. When given, the "automatic
+        example ``"mypackage.set_autoinstall"``. When given, the "automatic
         installation is off" errors add how to turn it on.
 
     Attributes
@@ -492,8 +492,8 @@ class LazyImporter:
         Examples
         --------
         >>> from snoozy import LazyImporter
-        >>> LazyImporter("htfa").install_command("plot")
-        'pip install "htfa[plot]"'
+        >>> LazyImporter("mypackage").install_command("plot")
+        'pip install "mypackage[plot]"'
         """
         return f'pip install "{self.distribution}[{extra}]"'
 
@@ -801,7 +801,7 @@ Install it with `pip install "snoozy[dev]"` (automatic installation is off).
     def require(self, module: str, extra: str | None = None) -> ModuleType:
         """Import a library the host declares, installing it on first use.
 
-        Meant to be published by the host (``htfa.require``) for its users'
+        Meant to be published by the host (``mypackage.require``) for its users'
         own code. Only libraries the host declares are ever installed.
 
         Parameters

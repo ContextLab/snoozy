@@ -481,7 +481,7 @@ def test_torch_extra_and_requirement_can_be_set(host):
 
 
 def test_a_host_can_build_its_own_provisioning_step(host, capsys):
-    """Something like hypertools' ``ensure_kaleido_chrome`` stays in the host;
+    """A provisioning step particular to one host stays in the host;
     it needs only public methods: lazy_import, autoinstall_enabled, notice and
     install_command."""
     assert host.ensure_toolbox() is json

@@ -23,8 +23,8 @@ HOST_VAR = "SNOOZY_HOST_AUTO_INSTALL"
 @pytest.mark.parametrize(
     "distribution, expected",
     [
-        ("htfa", "HTFA_AUTO_INSTALL"),
-        ("hypertools", "HYPERTOOLS_AUTO_INSTALL"),
+        ("mypackage", "MYPACKAGE_AUTO_INSTALL"),
+        ("numpy", "NUMPY_AUTO_INSTALL"),
         ("pydata-wrangler", "PYDATA_WRANGLER_AUTO_INSTALL"),
         ("scikit_learn", "SCIKIT_LEARN_AUTO_INSTALL"),
         ("Zope.Interface", "ZOPE_INTERFACE_AUTO_INSTALL"),
